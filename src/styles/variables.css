@@ -1,0 +1,38 @@
+:root {
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  color: #050505;
+  background: #f5fefd;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --canvas: #f5fefd;
+  --surface: #ffffff;
+  --ink: #050505;
+  --muted: rgb(5 5 5 / 62%);
+  --line: rgb(5 5 5 / 11%);
+  --sage: #7a9598;
+  --sage-soft: rgb(122 149 152 / 14%);
+  --sage-medium: color-mix(in srgb, var(--sage) 82%, white);
+  --sage-light: color-mix(in srgb, var(--sage) 52%, white);
+  --black: #050505;
+  --warning: #d97706;
+  --success: #16834a;
+  --danger: #c83d3d;
+  --card-radius: 15px;
+  --card-shadow: 0 16px 42px rgb(5 5 5 / 5%);
+  --obsidian: #0b0f17;
+  --lime: #a3e635;
+  --mint: #10b981;
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #0b0b0c;
+  --surface: #171719;
+  --ink: #f4f4f5;
+  --muted: #a1a1aa;
+  --line: rgb(255 255 255 / 12%);
+  --sage-soft: rgb(122 149 152 / 22%);
+}
