@@ -4,9 +4,11 @@ import { X } from 'lucide-react'
 import { Button, Input } from '../components/common'
 import ReferenceLanding from '../components/landing/ReferenceLanding'
 import { useAuth } from '../context/AuthContext'
+import { getPasswordRequirementError } from '../utils/passwordValidation'
 
 function LandingPage() {
   const [loaderFinished, setLoaderFinished] = useState(false)
+  const [heroAnimationsReady, setHeroAnimationsReady] = useState(false)
   const [loadingProgress, setLoadingProgress] = useState(0)
   const [wavePosition, setWavePosition] = useState(260)
   const [authOpen, setAuthOpen] = useState(false)
@@ -23,6 +25,7 @@ function LandingPage() {
       setLoadingProgress(100)
       setWavePosition(0)
       setLoaderFinished(true)
+      setHeroAnimationsReady(true)
       return undefined
     }
 
@@ -30,6 +33,7 @@ function LandingPage() {
     const startedAt = performance.now()
     let frameId
     let finishTimer
+    let heroTimer
 
     const animateLoading = (currentTime) => {
       const elapsed = currentTime - startedAt
@@ -44,7 +48,10 @@ function LandingPage() {
       if (progress < 100) {
         frameId = requestAnimationFrame(animateLoading)
       } else {
-        finishTimer = window.setTimeout(() => setLoaderFinished(true), 300)
+        finishTimer = window.setTimeout(() => {
+          setLoaderFinished(true)
+          heroTimer = window.setTimeout(() => setHeroAnimationsReady(true), 450)
+        }, 300)
       }
     }
 
@@ -53,20 +60,26 @@ function LandingPage() {
     return () => {
       cancelAnimationFrame(frameId)
       window.clearTimeout(finishTimer)
+      window.clearTimeout(heroTimer)
     }
   }, [])
 
   const openAuth = (mode) => {
-    setAuthMode(mode)
-    setMessage('')
-    setEmail('')
-    setPassword('')
-    setAuthOpen(true)
-  }
+  navigate(mode === 'signup' ? '/signup' : '/login')
+}
 
   const handleAuthSubmit = async (event) => {
     event.preventDefault()
     setMessage('')
+
+    if (authMode === 'signup') {
+      const passwordError = getPasswordRequirementError(password)
+      if (passwordError) {
+        setMessage(passwordError)
+        return
+      }
+    }
+
     setAuthLoading(true)
     try {
       await (authMode === 'signup' ? signup(email, password) : login(email, password))
@@ -137,6 +150,7 @@ function LandingPage() {
       </div>
 
       <ReferenceLanding
+        animationsReady={heroAnimationsReady}
         onLogin={() => openAuth('signin')}
         onSignup={() => openAuth('signup')}
       />
@@ -190,13 +204,18 @@ function LandingPage() {
                   authMode === 'signup' ? 'new-password' : 'current-password'
                 }
                 label="Password"
-                minLength={6}
+                minLength={authMode === 'signup' ? 8 : undefined}
                 name="password"
                 onChange={(event) => setPassword(event.target.value)}
                 required
                 type="password"
                 value={password}
               />
+              {authMode === 'signup' && (
+                <p className="password-requirements">
+                  At least 8 characters, including one number and one special character.
+                </p>
+              )}
               <Button className="auth-submit" loading={authLoading} type="submit">
                 {authMode === 'signup' ? 'Create account' : 'Sign in'}
               </Button>

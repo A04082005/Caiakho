@@ -4,6 +4,10 @@ import {
   login,
   logout,
   signup,
+  loginWithGoogle,
+  resetPassword,
+  sendVerificationEmail,
+  refreshUser,
   subscribeToAuthChanges,
 } from '../services/authService'
 
@@ -38,6 +42,10 @@ export function AuthProvider({ children }) {
       login,
       signup,
       logout,
+      loginWithGoogle,
+      resetPassword,
+      sendVerificationEmail,
+      refreshUser,
     }),
     [user, loading]
   )
