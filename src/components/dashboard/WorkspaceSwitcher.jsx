@@ -1,7 +1,6 @@
 
 import { useState } from 'react'
 import { Check, ChevronDown, UserRound, Users } from 'lucide-react'
-import MagneticButton from '../common/MagneticButton'
 
 export default function WorkspaceSwitcher({
   mode = 'individual',
@@ -32,8 +31,7 @@ export default function WorkspaceSwitcher({
 
   return (
     <div className="workspace-switcher">
-      <MagneticButton
-        appearance="custom"
+      <button
         type="button"
         className="workspace-switcher-trigger"
         aria-haspopup="true"
@@ -52,7 +50,7 @@ export default function WorkspaceSwitcher({
         </span>
 
         <ChevronDown size={17} />
-      </MagneticButton>
+      </button>
 
       {open && (
         <div
@@ -71,8 +69,7 @@ export default function WorkspaceSwitcher({
             const isSelected = mode === workspace.id
 
             return (
-              <MagneticButton
-                appearance="custom"
+              <button
                 type="button"
                 key={workspace.id}
                 className={`workspace-switcher-option${isSelected ? ' active' : ''}`}
@@ -97,7 +94,7 @@ export default function WorkspaceSwitcher({
                     aria-hidden="true"
                   />
                 )}
-              </MagneticButton>
+              </button>
             )
           })}
         </div>

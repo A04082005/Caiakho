@@ -2,6 +2,7 @@ export default function MagneticButton({
   children,
   className = '',
   appearance = 'primary',
+  motion = true,
   ...props
 }) {
   function handleMouseMove(event) {
@@ -25,8 +26,8 @@ export default function MagneticButton({
     <button
       {...props}
       className={`${appearance === 'custom' ? 'ref-magnetic' : 'ref-primary-cta ref-magnetic'} ${className}`.trim()}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={resetMagnetic}
+      onMouseMove={motion ? handleMouseMove : undefined}
+      onMouseLeave={motion ? resetMagnetic : undefined}
     >
       {children}
     </button>

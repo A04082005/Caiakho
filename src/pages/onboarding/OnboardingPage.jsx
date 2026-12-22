@@ -2,14 +2,10 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft,
   UserRound,
-  Users,
   MapPin,
   BriefcaseBusiness,
   Phone,
-  Check,
-  Layers,
   LoaderCircle,
 } from 'lucide-react'
 import MagneticButton from '../../components/common/MagneticButton'
@@ -62,7 +58,6 @@ const initialForm = {
   occupation: '',
   employmentType: '',
   phone: '',
-  usageMode: '',
 }
 
 function formatDateForInput(date) {
@@ -100,26 +95,10 @@ function calculateAge(dateOfBirth) {
   return age
 }
 
-const modes = [
-  {
-    id: 'individual',
-    title: 'Individual',
-    description: 'Manage your personal finances privately.',
-    icon: UserRound,
-  },
-  {
-    id: 'group',
-    title: 'Group',
-    description: 'Manage shared expenses and group finances.',
-    icon: Users,
-  },
-]
-
 const MAX_PROFILE_SAVE_WAIT_MS = 4000
 
 export default function OnboardingPage() {
   const navigate = useNavigate()
-  const [step, setStep] = useState(1)
   const [form, setForm] = useState(initialForm)
   const [error, setError] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
@@ -173,21 +152,7 @@ export default function OnboardingPage() {
     return ''
   }
 
-  function continueToPreferences(event) {
-    event.preventDefault()
-
-    const validationError = validatePersonalDetails()
-
-    if (validationError) {
-      setError(validationError)
-      return
-    }
-
-    setError('')
-    setStep(2)
-  }
-
-  async function saveOnboardingProfile(usageMode = form.usageMode) {
+  async function saveOnboardingProfile() {
     const age = calculateAge(form.dateOfBirth)
 
     if (!Number.isInteger(age)) {
@@ -204,7 +169,7 @@ export default function OnboardingPage() {
       occupation: form.occupation.trim(),
       employmentType: form.employmentType,
       phoneNumber: `+91${form.phone}`,
-      usageMode,
+      usageMode: 'unified',
     }
 
     await persistOnboardingProfile(profile)
@@ -223,9 +188,13 @@ export default function OnboardingPage() {
     return `Your profile could not be saved: ${message}`
   }
 
-  async function finishPreferences(usageMode = form.usageMode) {
-    if (!usageMode) {
-      setError('Please choose how you want to use Caiakho.')
+  async function handleSubmit(event) {
+    event.preventDefault()
+
+    const validationError = validatePersonalDetails()
+
+    if (validationError) {
+      setError(validationError)
       return
     }
 
@@ -235,7 +204,7 @@ export default function OnboardingPage() {
     let redirectedToDashboard = false
 
     try {
-      const savePromise = saveOnboardingProfile(usageMode)
+      const savePromise = saveOnboardingProfile()
       let timeoutId
       const saveResult = await Promise.race([
         savePromise.then(() => 'saved'),
@@ -338,38 +307,34 @@ export default function OnboardingPage() {
           <div className="onboarding-progress-track">
             <div
               className="onboarding-progress-fill"
-              style={{
-                width: `${(step / 2) * 100}%`,
-              }}
+              style={{ width: '100%' }}
             />
           </div>
 
           <div className="onboarding-progress-labels">
-            <span className={step === 1 ? 'active' : 'complete'}>
-              {step > 1 ? '✓' : '01'} Personal details
+            <span className="active">
+              Personal details
             </span>
 
-            <span className={step === 2 ? 'active' : ''}>
-              02 Preferences
+            <span>
+              Personal &amp; Group unlocked
             </span>
           </div>
         </div>
 
         <div className="onboarding-card">
-          {step === 1 && (
-            <>
-              <div className="onboarding-section-title">
-                <div>
-                  <h2>Personal information</h2>
-                  <p>Tell us a few things about yourself.</p>
-                </div>
+          <div className="onboarding-section-title">
+            <div>
+              <h2>Personal information</h2>
+              <p>Tell us a few things about yourself. You will have both Personal and Group spaces in your dashboard.</p>
+            </div>
 
-                <span className="onboarding-icon">
-                  <UserRound size={22} />
-                </span>
-              </div>
+            <span className="onboarding-icon">
+              <UserRound size={22} />
+            </span>
+          </div>
 
-              <form onSubmit={continueToPreferences} noValidate>
+          <form onSubmit={handleSubmit} noValidate>
                 <div className="onboarding-field">
                   <label htmlFor="fullName">Full name</label>
 
@@ -528,101 +493,19 @@ export default function OnboardingPage() {
                 <MagneticButton
                   type="submit"
                   className="onboarding-primary"
+                  disabled={savingProfile}
                 >
-                  Continue
+                  {savingProfile ? (
+                    <>
+                      <LoaderCircle className="button-spinner" size={18} />
+                      Saving your profile...
+                    </>
+                  ) : (
+                    <>Save and go to dashboard</>
+                  )}
                   <span className="ref-nav__cta-indicator" aria-hidden="true" />
                 </MagneticButton>
               </form>
-            </>
-          )}
-
-          {step === 2 && (
-            <>
-              <div className="onboarding-section-title">
-                <div>
-                  <h2>How will you use Caiakho?</h2>
-                  <p>Choose an option to save your profile and continue.</p>
-                </div>
-
-                <span className="onboarding-icon">
-                  <Layers size={22} />
-                </span>
-              </div>
-
-              <div className="onboarding-mode-list">
-                {modes.map((mode) => {
-                  const Icon = mode.icon
-                  const selected = form.usageMode === mode.id
-
-                  return (
-                    <button
-                      type="button"
-                      key={mode.id}
-                      className={`onboarding-mode ${
-                        selected ? 'selected' : ''
-                      }`}
-                      onClick={() => {
-                        update('usageMode', mode.id)
-                        setError('')
-                      }}
-                      disabled={savingProfile}
-                    >
-                      <span className="onboarding-mode-icon">
-                        <Icon size={22} />
-                      </span>
-
-                      <span className="onboarding-mode-text">
-                        <strong>{mode.title}</strong>
-                        <small>{mode.description}</small>
-                      </span>
-
-                      <span className="onboarding-radio">
-                        {selected && <Check size={15} />}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-
-              {error && (
-                <div className="onboarding-error">
-                  {error}
-                </div>
-              )}
-
-              <MagneticButton
-                type="button"
-                className="onboarding-primary"
-                onClick={() => finishPreferences()}
-                disabled={!form.usageMode || savingProfile}
-              >
-                {savingProfile ? (
-                  <>
-                    <LoaderCircle className="button-spinner" size={18} />
-                    Saving your profile...
-                  </>
-                ) : (
-                  <>
-                    Save and continue
-                  </>
-                )}
-                <span className="ref-nav__cta-indicator" aria-hidden="true" />
-              </MagneticButton>
-
-              <button
-                type="button"
-                className="onboarding-back"
-                onClick={() => {
-                  setStep(1)
-                  setError('')
-                }}
-              >
-                <ArrowLeft size={16} />
-                Back to personal details
-              </button>
-            </>
-          )}
-
         </div>
 
         <p className="onboarding-footer">

@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -11,7 +11,44 @@ import {
 
 import MagneticButton from '../../components/common/MagneticButton'
 import { useAuth } from '../../context/AuthContext'
+import {
+  applyEmailVerificationCode,
+  isGoogleAuthUser,
+  isNewAuthUser,
+} from '../../services/authService'
+import {
+  confirmEmailVerification,
+  getOnboardingProfile,
+  setEmailVerificationPending,
+} from '../../services/profileService'
 import { getPasswordRequirementError } from '../../utils/passwordValidation'
+
+const PROFILE_FETCH_TIMEOUT_MS = 1800
+
+function withTimeout(promise, ms) {
+  let timeoutId
+  const timeoutPromise = new Promise((_, reject) => {
+    timeoutId = window.setTimeout(() => {
+      reject(new Error('Request timed out.'))
+    }, ms)
+  })
+
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    window.clearTimeout(timeoutId)
+  })
+}
+
+function createVerificationToken() {
+  if (typeof window !== 'undefined' && window.crypto?.randomUUID) {
+    return window.crypto.randomUUID()
+  }
+
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+function buildVerificationContinueUrl(uid, token) {
+  return `${window.location.origin}/login?verifyEmail=1&uid=${encodeURIComponent(uid)}&token=${encodeURIComponent(token)}`
+}
 
 function getFirebaseError(error) {
   switch (error?.code) {
@@ -45,6 +82,8 @@ export default function AuthPage() {
   const isSignup = location.pathname === '/signup'
 
   const {
+    user: authUser,
+    loading: authLoading,
     login,
     signup,
     loginWithGoogle,
@@ -57,6 +96,9 @@ export default function AuthPage() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [googleBusy, setGoogleBusy] = useState(false)
+  const googleHandledRef = useRef(false)
+  const googleInFlightRef = useRef(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [verificationUser, setVerificationUser] = useState(null)
@@ -72,10 +114,142 @@ export default function AuthPage() {
 
     const timeoutId = window.setTimeout(() => {
       navigate(verificationDestination, { replace: true })
-    }, 1400)
+    }, 350)
 
     return () => window.clearTimeout(timeoutId)
   }, [navigate, verificationDestination, verificationSuccess])
+
+  useEffect(() => {
+    if (authLoading) {
+      return
+    }
+
+    const params = new URLSearchParams(location.search)
+    const mode = params.get('mode')
+    const oobCode = params.get('oobCode')
+    const verifyEmailParam = params.get('verifyEmail')
+    const uidParam = params.get('uid')
+    const tokenParam = params.get('token')
+
+    if (!oobCode && verifyEmailParam !== '1') {
+      return
+    }
+
+    let cancelled = false
+
+    async function completeVerificationFromLink() {
+      setError('')
+      setSuccess('')
+      setBusy(true)
+
+      try {
+        if (mode === 'verifyEmail' && oobCode) {
+          await applyEmailVerificationCode(oobCode)
+
+          if (authUser) {
+            await confirmEmailVerification(authUser.uid)
+            const profile = await getOnboardingProfile(authUser.uid)
+            if (!cancelled) {
+              setVerificationDestination(
+                profile?.onboardingComplete ? '/dashboard' : '/onboarding'
+              )
+              setVerificationPending(false)
+              setVerificationSuccess(true)
+            }
+          } else if (!cancelled) {
+            setSuccess('Your email has been verified. Please sign in to continue.')
+          }
+          return
+        }
+
+        if (verifyEmailParam === '1' && uidParam && tokenParam) {
+          if (authUser && authUser.uid !== uidParam) {
+            if (!cancelled) {
+              setError('Please sign in with the account you are verifying.')
+            }
+            return
+          }
+
+          const profile = await withTimeout(
+            getOnboardingProfile(uidParam),
+            PROFILE_FETCH_TIMEOUT_MS
+          )
+
+          if (!profile || profile.emailVerificationToken !== tokenParam) {
+            if (!cancelled) {
+              setError('This verification link is invalid or has expired. Please request a new one.')
+            }
+            return
+          }
+
+          confirmEmailVerification(uidParam).catch((persistError) => {
+            console.warn('Unable to update email verification timestamp.', persistError)
+          })
+
+          if (!cancelled) {
+            setVerificationDestination(
+              profile.onboardingComplete ? '/dashboard' : '/onboarding'
+            )
+            setVerificationPending(false)
+            setVerificationSuccess(true)
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(getFirebaseError(err))
+        }
+      } finally {
+        if (!cancelled) {
+          setBusy(false)
+          window.history.replaceState({}, '', location.pathname)
+        }
+      }
+    }
+
+    completeVerificationFromLink()
+
+    return () => {
+      cancelled = true
+    }
+  }, [authLoading, authUser, location.pathname, location.search])
+
+  async function resolvePostAuthDestination(credential, existingProfile) {
+    if (isNewAuthUser(credential)) {
+      return '/onboarding'
+    }
+
+    if (existingProfile) {
+      return existingProfile.onboardingComplete ? '/dashboard' : '/onboarding'
+    }
+
+    try {
+      const profile = await getOnboardingProfile(credential.user.uid)
+      return profile?.onboardingComplete ? '/dashboard' : '/onboarding'
+    } catch {
+      return '/dashboard'
+    }
+  }
+
+  async function startEmailVerification(targetUser, destination) {
+    const token = createVerificationToken()
+    setVerificationUser(targetUser)
+    setVerificationDestination(destination)
+    setVerificationPending(true)
+    setSuccess(`Sending verification email to ${targetUser.email}...`)
+
+    // Persist verification state in the background so Firestore latency never delays the UI
+    setEmailVerificationPending(targetUser.uid, targetUser.email, token).catch(
+      (persistError) => {
+        console.warn('Unable to persist pending verification state.', persistError)
+      }
+    )
+
+    await sendVerificationEmail(
+      targetUser,
+      buildVerificationContinueUrl(targetUser.uid, token)
+    )
+    setSuccess(`Verification email sent to ${targetUser.email}.`)
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -101,8 +275,7 @@ export default function AuthPage() {
         setVerificationPending(true)
 
         try {
-          await sendVerificationEmail(credential.user)
-          setSuccess(`Verification email sent to ${credential.user.email}.`)
+          await startEmailVerification(credential.user, '/onboarding')
         } catch (verificationError) {
           setError(
             `Your account was created, but we couldn't send the verification email. ${getFirebaseError(verificationError)}`
@@ -110,16 +283,24 @@ export default function AuthPage() {
         }
       } else {
         const credential = await login(email.trim(), password)
+        let profile = null
+        try {
+          profile = await getOnboardingProfile(credential.user.uid)
+        } catch {
+          profile = null
+        }
 
-        if (!credential.user.emailVerified) {
+        const destination = await resolvePostAuthDestination(credential, profile)
+
+        if (!credential.user.emailVerified || profile?.emailVerificationRequired) {
           setVerificationUser(credential.user)
-          setVerificationDestination('/dashboard')
+          setVerificationDestination(destination)
           setVerificationPending(true)
           setSuccess('Verify your email before continuing. You can resend the verification link below.')
           return
         }
 
-        navigate('/dashboard', { replace: true })
+        navigate(destination, { replace: true })
       }
     } catch (err) {
       setError(getFirebaseError(err))
@@ -128,18 +309,123 @@ export default function AuthPage() {
     }
   }
 
+  function isRecentlyCreatedUser(targetUser) {
+    const createdAt = Date.parse(targetUser?.metadata?.creationTime || '')
+    const lastSignInAt = Date.parse(targetUser?.metadata?.lastSignInTime || '')
+    if (Number.isNaN(createdAt) || Number.isNaN(lastSignInAt)) {
+      return false
+    }
+    return Math.abs(lastSignInAt - createdAt) < 15000
+  }
+
+  async function handleAuthenticatedGoogleUser(targetUser, explicitIsNewUser) {
+    if (!targetUser || googleHandledRef.current) {
+      return
+    }
+
+    googleHandledRef.current = true
+    googleInFlightRef.current = false
+    setGoogleBusy(false)
+    setBusy(false)
+
+    const isNewUser =
+      typeof explicitIsNewUser === 'boolean'
+        ? explicitIsNewUser
+        : isRecentlyCreatedUser(targetUser)
+
+    if (isNewUser) {
+      // Show verification panel immediately and send email without blocking UI
+      const token = createVerificationToken()
+      setVerificationUser(targetUser)
+      setVerificationDestination('/onboarding')
+      setVerificationPending(true)
+      setSuccess(`Sending verification email to ${targetUser.email}...`)
+
+      setEmailVerificationPending(targetUser.uid, targetUser.email, token).catch(
+        (persistError) => {
+          console.warn('Unable to persist pending verification state.', persistError)
+        }
+      )
+
+      sendVerificationEmail(
+        targetUser,
+        buildVerificationContinueUrl(targetUser.uid, token)
+      )
+        .then(() => {
+          setSuccess(`Verification email sent to ${targetUser.email}.`)
+        })
+        .catch((verificationError) => {
+          setError(
+            `Your account was created, but we couldn't send the verification email. ${getFirebaseError(verificationError)}`
+          )
+        })
+      return
+    }
+
+    let profile = null
+    try {
+      profile = await withTimeout(
+        getOnboardingProfile(targetUser.uid),
+        PROFILE_FETCH_TIMEOUT_MS
+      )
+    } catch {
+      profile = null
+    }
+
+    const destination = profile?.onboardingComplete ? '/dashboard' : '/onboarding'
+    const needsVerification =
+      !targetUser.emailVerified || profile?.emailVerificationRequired === true
+
+    if (needsVerification) {
+      if (!profile?.emailVerificationToken) {
+        startEmailVerification(targetUser, destination).catch((verificationError) => {
+          setError(
+            `We couldn't send the verification email. ${getFirebaseError(verificationError)}`
+          )
+        })
+      } else {
+        setVerificationUser(targetUser)
+        setVerificationDestination(destination)
+        setVerificationPending(true)
+        setSuccess(
+          'Verify your Google email before continuing. Open the link we sent and click Continue, or resend it below.'
+        )
+      }
+      return
+    }
+
+    navigate(destination, { replace: true })
+  }
+
+  // React immediately when onAuthStateChanged fires for Google sign-in,
+  // even if the popup promise is still cleaning up in Edge/Chrome.
+  useEffect(() => {
+    if (!googleInFlightRef.current || !authUser || googleHandledRef.current) {
+      return
+    }
+
+    handleAuthenticatedGoogleUser(authUser)
+  }, [authUser])
+
   async function handleGoogle() {
     setError('')
     setSuccess('')
-    setBusy(true)
+    googleHandledRef.current = false
+    googleInFlightRef.current = true
+    setGoogleBusy(true)
 
     try {
-      await loginWithGoogle()
-      navigate('/dashboard', { replace: true })
+      const credential = await loginWithGoogle()
+      const isNewUser = isNewAuthUser(credential)
+      await handleAuthenticatedGoogleUser(credential.user, isNewUser)
     } catch (err) {
-      setError(getFirebaseError(err))
+      googleInFlightRef.current = false
+      if (!googleHandledRef.current) {
+        setError(getFirebaseError(err))
+      }
     } finally {
-      setBusy(false)
+      googleInFlightRef.current = false
+      setGoogleBusy(false)
     }
   }
 
@@ -175,8 +461,7 @@ export default function AuthPage() {
     setBusy(true)
 
     try {
-      await sendVerificationEmail(verificationUser)
-      setSuccess(`Verification email sent to ${verificationUser.email}.`)
+      await startEmailVerification(verificationUser, verificationDestination)
     } catch (err) {
       setError(getFirebaseError(err))
     } finally {
@@ -195,11 +480,33 @@ export default function AuthPage() {
     setBusy(true)
 
     try {
-      const refreshedUser = await refreshUser(verificationUser)
+      const [refreshedUser, profile] = await Promise.all([
+        refreshUser(verificationUser),
+        withTimeout(
+          getOnboardingProfile(verificationUser.uid),
+          PROFILE_FETCH_TIMEOUT_MS
+        ).catch(() => null),
+      ])
 
-      if (!refreshedUser.emailVerified) {
-        setError('Your email is not verified yet. Open the link in your inbox, then try again.')
+      const isGoogle = isGoogleAuthUser(refreshedUser)
+      const verified = isGoogle
+        ? profile?.emailVerified === true &&
+          profile?.emailVerificationRequired !== true
+        : Boolean(refreshedUser.emailVerified)
+
+      if (!verified) {
+        setError(
+          isGoogle
+            ? 'Your email is not verified yet. Open the link in your inbox and click Continue on the verification page, then try again.'
+            : 'Your email is not verified yet. Open the link in your inbox, then try again.'
+        )
         return
+      }
+
+      if (!isGoogle && profile?.emailVerificationRequired !== false) {
+        confirmEmailVerification(refreshedUser.uid).catch((persistError) => {
+          console.warn('Unable to update email verification timestamp.', persistError)
+        })
       }
 
       setVerificationPending(false)
@@ -259,10 +566,19 @@ export default function AuthPage() {
             type="button"
             className="auth-google-btn"
             onClick={handleGoogle}
-            disabled={busy}
+            disabled={busy || googleBusy || verificationPending}
           >
-            <span className="google-letter">G</span>
-            Continue with Google
+            {googleBusy ? (
+              <>
+                <LoaderCircle className="auth-spinner" size={18} />
+                Signing in with Google...
+              </>
+            ) : (
+              <>
+                <span className="google-letter">G</span>
+                Continue with Google
+              </>
+            )}
           </button>
 
           <div className="auth-divider">
@@ -354,7 +670,7 @@ export default function AuthPage() {
             <MagneticButton
               type="submit"
               className="auth-submit"
-              disabled={busy || (isSignup && verificationPending)}
+              disabled={busy || verificationPending}
             >
               {busy ? (
                 <>
@@ -377,8 +693,10 @@ export default function AuthPage() {
               <h3>Verify your email</h3>
               <p>
                 Open the verification link sent to{' '}
-                <strong>{verificationUser?.email || email}</strong>. After
-                verifying, return here and continue.
+                <strong>{verificationUser?.email || email}</strong>
+                {isGoogleAuthUser(verificationUser)
+                  ? ' and click Continue on the verification page to finish verifying your account.'
+                  : '. After verifying, return here and continue.'}
               </p>
 
               <MagneticButton

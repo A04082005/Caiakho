@@ -1,11 +1,13 @@
 
 import {
   createUserWithEmailAndPassword,
+  getAdditionalUserInfo,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signInWithPopup,
   sendPasswordResetEmail,
   sendEmailVerification,
+  applyActionCode,
   reload,
   GoogleAuthProvider,
   RecaptchaVerifier,
@@ -55,12 +57,33 @@ export function signup(email, password) {
   )
 }
 
-export function sendVerificationEmail(user) {
+export function sendVerificationEmail(user, continueUrl) {
   if (!user) {
     throw new Error('No signed-in user is available for email verification.')
   }
 
+  if (continueUrl) {
+    return sendEmailVerification(user, {
+      url: continueUrl,
+      handleCodeInApp: false,
+    })
+  }
+
   return sendEmailVerification(user)
+}
+
+export function applyEmailVerificationCode(oobCode) {
+  if (!oobCode) {
+    throw new Error('Verification code is missing.')
+  }
+
+  return applyActionCode(getConfiguredAuth(), oobCode)
+}
+
+export function isGoogleAuthUser(user) {
+  return Boolean(
+    user?.providerData?.some((provider) => provider.providerId === 'google.com')
+  )
 }
 
 export async function refreshUser(user) {
@@ -77,6 +100,10 @@ export function loginWithGoogle() {
     getConfiguredAuth(),
     googleProvider
   )
+}
+
+export function isNewAuthUser(credential) {
+  return Boolean(getAdditionalUserInfo(credential)?.isNewUser)
 }
 
 export function resetPassword(email) {

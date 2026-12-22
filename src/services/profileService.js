@@ -14,6 +14,52 @@ export async function getOnboardingProfile(userId) {
   return profileSnapshot.exists() ? profileSnapshot.data() : null
 }
 
+export async function setEmailVerificationPending(userId, email, token) {
+  if (!db) {
+    throw new Error('Firestore is not configured.')
+  }
+
+  if (!userId) {
+    throw new Error('A user ID is required to start email verification.')
+  }
+
+  await setDoc(
+    doc(db, 'users', userId),
+    {
+      uid: userId,
+      email: email || '',
+      emailVerified: false,
+      emailVerificationRequired: true,
+      emailVerificationToken: token,
+      emailVerificationSentAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  )
+}
+
+export async function confirmEmailVerification(userId) {
+  if (!db) {
+    throw new Error('Firestore is not configured.')
+  }
+
+  if (!userId) {
+    throw new Error('A user ID is required to confirm email verification.')
+  }
+
+  await setDoc(
+    doc(db, 'users', userId),
+    {
+      emailVerified: true,
+      emailVerificationRequired: false,
+      emailVerificationToken: null,
+      emailVerifiedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  )
+}
+
 export async function saveOnboardingProfile(profile) {
   if (!db) {
     throw new Error('Firestore is not configured.')
@@ -39,7 +85,7 @@ export async function saveOnboardingProfile(profile) {
       employmentType: profile.employmentType,
       phoneNumber: profile.phoneNumber,
       phoneVerified: false,
-      usageMode: profile.usageMode,
+      usageMode: profile.usageMode || 'unified',
       onboardingComplete: true,
       updatedAt: serverTimestamp(),
     },

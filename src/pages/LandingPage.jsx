@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { Button, Input } from '../components/common'
@@ -7,51 +7,85 @@ import { useAuth } from '../context/AuthContext'
 import { getPasswordRequirementError } from '../utils/passwordValidation'
 
 function LandingPage() {
-  const [loaderFinished, setLoaderFinished] = useState(false)
+  const [loaderPhase, setLoaderPhase] = useState('counting') // 'counting' | 'counting-done' | 'flying' | 'finished'
+  const [logoInFlight, setLogoInFlight] = useState(true)
   const [heroAnimationsReady, setHeroAnimationsReady] = useState(false)
   const [loadingProgress, setLoadingProgress] = useState(0)
-  const [wavePosition, setWavePosition] = useState(260)
+  const [flyStyles, setFlyStyles] = useState({})
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState('signup')
   const [message, setMessage] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
+  const loaderLogoRef = useRef(null)
+  const navLogoRef = useRef(null)
   const navigate = useNavigate()
   const { login, signup } = useAuth()
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setLoadingProgress(100)
-      setWavePosition(0)
-      setLoaderFinished(true)
+      setLogoInFlight(false)
+      setLoaderPhase('finished')
       setHeroAnimationsReady(true)
       return undefined
     }
 
-    const duration = 4000
+    const countDuration = 2100
     const startedAt = performance.now()
     let frameId
+    let flightStartTimer
+    let heroReadyTimer
     let finishTimer
-    let heroTimer
+
+    const startLogoFlight = () => {
+      const fromEl = loaderLogoRef.current
+      const toEl = navLogoRef.current
+
+      if (fromEl && toEl) {
+        const fromRect = fromEl.getBoundingClientRect()
+        const toRect = toEl.getBoundingClientRect()
+        const fromCenterX = fromRect.left + fromRect.width / 2
+        const fromCenterY = fromRect.top + fromRect.height / 2
+        const toCenterX = toRect.left + toRect.width / 2
+        const toCenterY = toRect.top + toRect.height / 2
+
+        setFlyStyles({
+          '--fly-x': `${(toCenterX - fromCenterX).toFixed(2)}px`,
+          '--fly-y': `${(toCenterY - fromCenterY).toFixed(2)}px`,
+          '--fly-scale': (toRect.width / fromRect.width).toFixed(4),
+        })
+      }
+
+      setLoaderPhase('flying')
+
+      // Wait until the logo has fully settled in the navbar before revealing the landing page
+      heroReadyTimer = window.setTimeout(() => {
+        setLogoInFlight(false)
+        setHeroAnimationsReady(true)
+      }, 780)
+
+      finishTimer = window.setTimeout(() => {
+        setLoaderPhase('finished')
+      }, 820)
+    }
 
     const animateLoading = (currentTime) => {
       const elapsed = currentTime - startedAt
-      const progress = Math.max(
-        0,
-        Math.min(Math.floor((elapsed / duration) * 100), 100)
-      )
+      const linear = Math.max(0, Math.min(elapsed / countDuration, 1))
+      // Crisp ease-out progression (feels responsive and unhurried)
+      const eased = 1 - Math.pow(1 - linear, 2.0)
+      const progress = Math.min(100, Math.round(eased * 100))
 
       setLoadingProgress(progress)
-      setWavePosition(260 - (progress / 100) * 260)
 
-      if (progress < 100) {
+      if (linear < 1) {
         frameId = requestAnimationFrame(animateLoading)
       } else {
-        finishTimer = window.setTimeout(() => {
-          setLoaderFinished(true)
-          heroTimer = window.setTimeout(() => setHeroAnimationsReady(true), 450)
-        }, 300)
+        setLoadingProgress(100)
+        setLoaderPhase('counting-done')
+        flightStartTimer = window.setTimeout(startLogoFlight, 340)
       }
     }
 
@@ -59,8 +93,9 @@ function LandingPage() {
 
     return () => {
       cancelAnimationFrame(frameId)
+      window.clearTimeout(flightStartTimer)
+      window.clearTimeout(heroReadyTimer)
       window.clearTimeout(finishTimer)
-      window.clearTimeout(heroTimer)
     }
   }, [])
 
@@ -91,66 +126,49 @@ function LandingPage() {
     }
   }
 
+  const loaderFinished = loaderPhase === 'finished'
+
   return (
     <main className="landing">
-      <div
-        className={`entry-loader${loaderFinished ? ' entry-loader--finished' : ''}`}
-        aria-label="Loading Caiakho"
-        aria-hidden={loaderFinished}
-      >
-        <div className="entry-loader__brand">
-          <svg
-            className="entry-loader__svg"
-            viewBox="0 0 1100 260"
-            role="img"
-            aria-label="Caiakho"
-          >
-            <defs>
-              <clipPath id="caiakhoTextClip">
-                <text x="550" y="195" textAnchor="middle" className="entry-loader__text">
-                  Caiakho
-                </text>
-              </clipPath>
-              <clipPath id="caiakhoWaveClip">
-                <path
-                  className="entry-loader__wave"
-                  d={`M0 ${wavePosition}
-                     Q130 ${wavePosition - 45} 260 ${wavePosition}
-                     T520 ${wavePosition}
-                     T780 ${wavePosition}
-                     T1100 ${wavePosition}
-                     L1100 260
-                     L0 260 Z`}
-                />
-              </clipPath>
-            </defs>
-            <text className="entry-loader__text entry-loader__text--base" x="550" y="195" textAnchor="middle">
-              Caiakho
-            </text>
-            <g clipPath="url(#caiakhoTextClip)">
-              <g clipPath="url(#caiakhoWaveClip)">
-                <rect
-                  x="0"
-                  y={wavePosition}
-                  width="1100"
-                  height={260 - wavePosition}
-                  fill="#A3E635"
-                />
-              </g>
-            </g>
-          </svg>
-          <div className="entry-loader__percentage">
-            loading... <span>{loadingProgress}</span> %
+      {!loaderFinished && (
+        <div
+          className={`entry-loader entry-loader--${loaderPhase}`}
+          style={flyStyles}
+          aria-label="Loading Caiakho"
+        >
+          <div className="entry-loader__backdrop" aria-hidden="true" />
+          <div className="entry-loader__nav-hint" aria-hidden="true">
+            <div className="entry-loader__nav-hint-pill" />
+          </div>
+          <div className="entry-loader__stage">
+            <div className="entry-loader__logo-wrap" ref={loaderLogoRef}>
+              <div
+                className="entry-loader__logo-tile entry-loader__logo-tile--trail-2"
+                aria-hidden="true"
+              >
+                <img src="/logo.jpeg" alt="" />
+              </div>
+              <div
+                className="entry-loader__logo-tile entry-loader__logo-tile--trail-1"
+                aria-hidden="true"
+              >
+                <img src="/logo.jpeg" alt="" />
+              </div>
+              <div className="entry-loader__logo-tile entry-loader__logo-tile--main">
+                <img src="/logo.jpeg" alt="Caiakho" />
+              </div>
+            </div>
+            <span className="entry-loader__counter" aria-live="polite">
+              {loadingProgress}
+            </span>
           </div>
         </div>
-        <div className="entry-loader__tab" aria-hidden="true">
-          <span>C.</span>
-          <span>Caiakho</span>
-        </div>
-      </div>
+      )}
 
       <ReferenceLanding
         animationsReady={heroAnimationsReady}
+        logoInFlight={logoInFlight}
+        navLogoRef={navLogoRef}
         onLogin={() => openAuth('signin')}
         onSignup={() => openAuth('signup')}
       />

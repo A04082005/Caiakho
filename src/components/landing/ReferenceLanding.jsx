@@ -48,7 +48,13 @@ const features = [
   },
 ]
 
-function ReferenceLanding({ onLogin, onSignup, animationsReady = true }) {
+function ReferenceLanding({
+  onLogin,
+  onSignup,
+  animationsReady = true,
+  logoInFlight = false,
+  navLogoRef = null,
+}) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [annual, setAnnual] = useState(true)
   const [navTucked, setNavTucked] = useState(false)
@@ -397,6 +403,7 @@ function ReferenceLanding({ onLogin, onSignup, animationsReady = true }) {
       className="ref-site"
       ref={siteRef}
       data-hero-ready={animationsReady ? 'true' : 'false'}
+      data-logo-in-flight={logoInFlight ? 'true' : 'false'}
     >
       <header
         className="ref-nav"
@@ -406,7 +413,7 @@ function ReferenceLanding({ onLogin, onSignup, animationsReady = true }) {
       >
         <div className="ref-nav__inner">
           <a className="ref-brand" href="#" aria-label="Caiakho home">
-            <img src="/logo.jpeg" alt="" />
+            <img ref={navLogoRef} src="/logo.jpeg" alt="" />
             <span>Caiakho</span>
           </a>
 

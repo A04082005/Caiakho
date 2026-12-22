@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard'
 import AuthPage from './pages/auth/AuthPage'
 import OnboardingPage from './pages/onboarding/OnboardingPage'
 import DashboardLayout from './pages/dashboard/DashboardLayout'
+import AssistantHistoryPage from './pages/dashboard/AssistantHistoryPage'
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
       <Route path="/signup" element={<AuthPage />} />
 
       <Route path="/dashboard" element={<DashboardLayout />} />
+      <Route path="/dashboard/history" element={<AssistantHistoryPage />} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

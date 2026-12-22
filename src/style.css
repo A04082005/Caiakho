@@ -32,8 +32,10 @@
 }
 
 .auth-page .auth-logo img {
-  width: 43px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--surface);
   object-fit: contain;
 }
 
@@ -180,6 +182,10 @@
 
 .auth-page .password-field input {
   padding-right: 48px;
+}
+
+.auth-page .password-field input::-ms-reveal {
+  display: none;
 }
 
 .auth-page .password-requirements,
@@ -556,8 +562,10 @@
 }
 
 .onboarding-brand img {
-  width: 43px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--surface);
   object-fit: contain;
 }
 
