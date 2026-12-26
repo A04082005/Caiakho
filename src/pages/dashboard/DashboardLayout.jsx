@@ -25,6 +25,9 @@ import AIChatWidget from '../../components/dashboard/AIChatWidget'
 import MagneticButton from '../../components/common/MagneticButton'
 import { getOnboardingProfile } from '../../services/profileService'
 import './dashboard.css'
+import TransactionManager from '../../components/dashboard/TransactionManager'
+import BudgetManager from '../../components/dashboard/BudgetManager'
+import SavingsGoalManager from '../../components/dashboard/SavingsGoalManager'
 
 const currencyFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -450,9 +453,21 @@ export default function DashboardLayout() {
             </MagneticButton>
           </section>
 
+          {workspace === 'personal' &&
+            activeCategory === 'expense-management' && (
+              <>
+                <TransactionManager />
+                <BudgetManager />
+              </>
+            )}
+
+          {workspace === 'personal' &&
+            activeCategory === 'smart-features' && (
+              <SavingsGoalManager />
+            )}
+
           <FeatureHub
             workspace={workspace}
-            onWorkspaceChange={handleWorkspaceChange}
             activeCategory={activeCategory}
             onCategoryChange={setActiveCategory}
           />

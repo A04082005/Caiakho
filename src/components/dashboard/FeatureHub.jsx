@@ -16,7 +16,6 @@ import {
   Split,
   Target,
   TrendingUp,
-  UserRound,
   Users,
   X,
 } from 'lucide-react'
@@ -261,7 +260,6 @@ export const GROUP_FEATURE_GROUPS = [
 
 export default function FeatureHub({
   workspace,
-  onWorkspaceChange,
   activeCategory,
   onCategoryChange,
 }) {
@@ -295,31 +293,10 @@ export default function FeatureHub({
             <span>{totalFeatures}</span>
           </h2>
           <p>
-            Every account includes both Personal and Group spaces. Switch anytime to access your tools.
+            {isGroup
+              ? 'Tools for shared expenses, group budgets, and planning.'
+              : 'Tools for tracking expenses, planning budgets, and saving.'}
           </p>
-        </div>
-
-        <div className="feature-hub-space-toggle" role="tablist" aria-label="Switch space">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!isGroup}
-            className={!isGroup ? 'active' : ''}
-            onClick={() => onWorkspaceChange('personal')}
-          >
-            <UserRound size={15} aria-hidden="true" />
-            Personal
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isGroup}
-            className={isGroup ? 'active' : ''}
-            onClick={() => onWorkspaceChange('groups')}
-          >
-            <Users size={15} aria-hidden="true" />
-            Group
-          </button>
         </div>
       </div>
 

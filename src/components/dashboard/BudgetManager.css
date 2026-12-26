@@ -1,0 +1,236 @@
+.budget-manager {
+  width: 100%;
+  margin: 28px 0;
+  color: var(--ink);
+}
+
+.budget-manager-heading {
+  margin-bottom: 22px;
+}
+
+.budget-eyebrow {
+  color: var(--sage);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.budget-manager-heading h2 {
+  margin: 7px 0;
+  font-size: 26px;
+}
+
+.budget-manager-heading p {
+  color: var(--muted);
+  margin: 0;
+  font-size: 14px;
+}
+
+.budget-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.budget-summary-card,
+.budget-form,
+.budget-item,
+.budget-empty {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  padding: 20px;
+}
+
+.budget-summary-card span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.budget-summary-card strong {
+  font-size: 22px;
+}
+
+.budget-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.budget-form h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.budget-form label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.budget-form input,
+.budget-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.budget-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 10px;
+}
+
+.budget-form-actions button {
+  background: var(--sage);
+  color: var(--surface);
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 18px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.budget-form-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.budget-form-actions .budget-cancel-button {
+  background: var(--sage-soft);
+  color: var(--ink);
+}
+
+.budget-message {
+  padding: 12px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.budget-message.error {
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  color: var(--danger);
+}
+
+.budget-message.success {
+  background: color-mix(in srgb, var(--success) 10%, var(--surface));
+  color: var(--success);
+}
+
+.budget-list-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 25px 0 14px;
+}
+
+.budget-list-heading h3 {
+  margin: 0;
+}
+
+.budget-list-heading span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.budget-list {
+  display: grid;
+  gap: 13px;
+}
+
+.budget-item-top,
+.budget-item-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.budget-item-top h4 {
+  margin: 0 0 6px;
+}
+
+.budget-item-top span,
+.budget-item-bottom span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.budget-progress-track {
+  height: 9px;
+  margin: 17px 0 13px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 20px;
+}
+
+.budget-progress-fill {
+  height: 100%;
+  background: var(--sage);
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+.budget-progress-fill.over-budget-fill {
+  background: var(--danger);
+}
+
+.over-budget {
+  color: var(--danger) !important;
+}
+
+.budget-item-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.budget-item-actions button {
+  border: 0;
+  background: transparent;
+  color: var(--sage);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.budget-item-actions .budget-delete {
+  color: var(--danger);
+}
+
+.budget-empty {
+  text-align: center;
+  padding: 35px 15px;
+}
+
+.budget-empty p {
+  color: var(--muted);
+}
+
+@media (max-width: 650px) {
+  .budget-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .budget-form {
+    grid-template-columns: 1fr;
+  }
+
+  .budget-form h3,
+  .budget-form-actions {
+    grid-column: 1;
+  }
+
+  .budget-item-bottom {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,173 @@
+
+.transaction-manager {
+  width: 100%;
+  padding: 24px 0;
+  color: #17191c;
+}
+
+.transaction-heading {
+  margin-bottom: 24px;
+}
+
+.transaction-eyebrow {
+  color: #7a9598;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.transaction-heading h2 {
+  margin: 8px 0;
+  font-size: 28px;
+}
+
+.transaction-heading p {
+  color: #777f87;
+}
+
+.transaction-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.transaction-summary article,
+.transaction-panel {
+  background: #fff;
+  border: 1px solid #e8ebeb;
+  border-radius: 16px;
+  padding: 22px;
+}
+
+.transaction-summary article span {
+  display: block;
+  color: #778087;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.transaction-summary article strong {
+  font-size: 21px;
+}
+
+.income-text {
+  color: #209b68;
+}
+
+.expense-text {
+  color: #d45b5b;
+}
+
+.transaction-panel {
+  margin-bottom: 20px;
+}
+
+.transaction-panel h3 {
+  margin: 0 0 20px;
+}
+
+.transaction-panel form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.transaction-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.transaction-field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.transaction-field input,
+.transaction-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #dfe4e4;
+  border-radius: 9px;
+  background: #fff;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.transaction-submit {
+  grid-column: 1 / -1;
+  min-height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: #7a9598;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.transaction-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.transaction-error {
+  color: #c43d3d;
+}
+
+.transaction-success {
+  color: #16865b;
+}
+
+.transaction-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.transaction-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid #edf0f0;
+}
+
+.transaction-item p {
+  margin: 5px 0;
+  color: #778087;
+  font-size: 13px;
+}
+
+.transaction-item small {
+  color: #8a9298;
+}
+
+.transaction-item-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.transaction-delete {
+  border: 0;
+  background: transparent;
+  color: #c43d3d;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .transaction-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .transaction-panel form {
+    grid-template-columns: 1fr;
+  }
+
+  .transaction-item {
+    align-items: flex-start;
+  }
+}

@@ -68,6 +68,8 @@ function getFirebaseError(error) {
       return 'Your browser blocked the Google popup.'
     case 'auth/unauthorized-domain':
       return 'This domain is not authorized in Firebase.'
+    case 'auth/network-request-failed':
+      return 'Could not reach Firebase Authentication. Check your internet connection and any VPN, proxy, firewall, or browser extension that may block Google services, then try again.'
     case 'auth/too-many-requests':
       return 'Too many attempts. Please try again later.'
     default:

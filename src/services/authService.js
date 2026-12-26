@@ -15,16 +15,22 @@ import {
   signOut,
 } from 'firebase/auth'
 
-import { auth } from './firebase'
+import { auth, getFirebaseAuth, missingFirebaseConfig } from './firebase'
 
 function getConfiguredAuth() {
-  if (!auth) {
+  const configuredAuth = auth || getFirebaseAuth()
+
+  if (!configuredAuth) {
+    const detail = missingFirebaseConfig.length
+      ? ` Missing: ${missingFirebaseConfig.join(', ')}.`
+      : ' The Firebase Auth client could not be initialized.'
+
     throw new Error(
-      'Firebase is not configured. Add the required VITE_FIREBASE_* values to your .env.local file.'
+      `Firebase is not configured. Add the required VITE_FIREBASE_* values to your .env.local file.${detail}`
     )
   }
 
-  return auth
+  return configuredAuth
 }
 
 const googleProvider = new GoogleAuthProvider()
